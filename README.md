@@ -1,3 +1,67 @@
+# Run 3 DY Event Mixing
+
+## 1. Environment Setup (UCSB)
+
+On cms37:
+
+```bash
+source /cvmfs/cms.cern.ch/cmsset_default.sh
+
+cmssw-el8 -B /net/cms2:/net/cms2 \
+          -B /net/cms11:/net/cms11 \
+          -B /net/cms18:/net/cms18
+```
+
+Inside the container:
+
+```bash
+source /cvmfs/cms.cern.ch/cmsset_default.sh
+cd /net/cms2/cms2r0/sun/CMSSW_14_0_25/src
+cmsenv
+
+cd /net/cms2/cms2r0/sun/HZg/DY_stat_boost/pico_script
+```
+
+## 2. Photon Selection
+
+```bash
+root -l -b -q 'DY_photon_producer.c("2024","ggf")'
+```
+
+Supported years: 2022, 2022EE, 2023, 2023BPix, 2024.
+
+Input Pico samples (skim_llg):
+
+- 2022-2023BPix: NanoAODv12, htozgamma_redwood_v1, DYto2L.
+- 2024: NanoAODv15, htozgamma_sequoia_v0, DYto2E and DYto2Mu.
+
+Photons associated with signal electrons are rejected.
+
+Output: `DY_photon_output_redwood_v1_2024ggf.root`
+
+## 3. Pile-up Photon Selection
+
+TODO
+
+## 4. Z Selection
+
+Update the CERNBox paths in `DY_Z_producer.c` to point to
+the PU photon event ID lists from Step 3.
+
+Event ID format: `run:lumi:event`.
+
+```bash
+root -l -b -q 'DY_Z_producer.c("2024")'
+```
+
+Select Z candidates from events containing selected PU photons.
+
+Output: `DY_Z_output_redwood_v1_2024.root`
+
+---
+
+# Original Documentation
+
 # DY_stat_boost
 End-to-end scripts to generate more events for DY+fake events
 ## Pico script

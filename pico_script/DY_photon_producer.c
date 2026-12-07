@@ -19,41 +19,27 @@
 #include "MVAfunc.cxx"
 
 void DY_photon_producer(string year, TString cat){
-  TFile* dyfile;
-  TTree* picotree;
-  if (year == "2016"){
-    dyfile = new TFile("/net/cms11/cms11r0/pico/NanoAODv9/htozgamma_redwood_v1/2016/mc/merged_zgmc_llg/merged_pico_llg_DYJetsToLL_M-50_TuneCP5_13TeV-amcatnloFXFX-pythia8_zgmc_llg_nfiles_41.root", "READ");
-  }
-  else if (year == "2016APV"){
-    dyfile = new TFile("/net/cms11/cms11r0/pico/NanoAODv9/htozgamma_redwood_v1/2016APV/mc/merged_zgmc_llg/merged_pico_llg_DYJetsToLL_M-50_TuneCP5_13TeV-amcatnloFXFX-pythia8_zgmc_llg_nfiles_62.root", "READ");
-  }
-  else if (year == "2017"){
-    dyfile = new TFile("/net/cms11/cms11r0/pico/NanoAODv9/htozgamma_redwood_v1/2017/mc/merged_zgmc_llg/merged_pico_llg_DYJetsToLL_M-50_TuneCP5_13TeV-amcatnloFXFX-pythia8_zgmc_llg_nfiles_153.root", "READ");
-  }
-  else if (year == "2018") {
-    dyfile = new TFile("/net/cms11/cms11r0/pico/NanoAODv9/htozgamma_redwood_v1/2018/mc/merged_zgmc_llg/merged_pico_llg_DYJetsToLL_M-50_TuneCP5_13TeV-amcatnloFXFX-pythia8_zgmc_llg_nfiles_204.root", "READ");
-  }
-  else if (year == "2022"){
-    dyfile = new TFile("/net/cms11/cms11r0/pico/NanoAODv12/htozgamma_redwood_v1/2022/mc/merged_zgmc_llg/merged_pico_llg_DYto2L-2Jets_MLL-50_TuneCP5_13p6TeV_amcatnloFXFX-pythia8_zgmc_llg_nfiles_374.root", "READ");
+  TChain* chain = new TChain("tree");
+
+  if (year == "2022"){
+    chain->Add("/net/cms11/cms11r0/pico/NanoAODv12/htozgamma_redwood_v1/2022/mc/skim_llg/pico_llg_DYto2L*.root");
   }
   else if (year == "2022EE"){
-    dyfile = new TFile("/net/cms11/cms11r0/pico/NanoAODv12/htozgamma_redwood_v1/2022EE/mc/merged_zgmc_llg/merged_pico_llg_DYto2L-2Jets_MLL-50_TuneCP5_13p6TeV_amcatnloFXFX-pythia8_zgmc_llg_nfiles_693.root", "READ");
+    chain->Add("/net/cms11/cms11r0/pico/NanoAODv12/htozgamma_redwood_v1/2022EE/mc/skim_llg/pico_llg_DYto2L*.root");
   }
   else if (year == "2023"){
-    dyfile = new TFile("/net/cms11/cms11r0/pico/NanoAODv12/htozgamma_redwood_v1/2023/mc/merged_zgmc_llg/merged_pico_llg_DYto2L-2Jets_MLL-50_TuneCP5_13p6TeV_amcatnloFXFX-pythia8_zgmc_llg_nfiles_181.root", "READ");
+    chain->Add("/net/cms11/cms11r0/pico/NanoAODv12/htozgamma_redwood_v1/2023/mc/skim_llg/pico_llg_DYto2L*.root");
   }
   else if (year == "2023BPix"){
-    dyfile = new TFile("/net/cms11/cms11r0/pico/NanoAODv12/htozgamma_redwood_v1/2023BPix/mc/merged_zgmc_llg/merged_pico_llg_DYto2L-2Jets_MLL-50_TuneCP5_13p6TeV_amcatnloFXFX-pythia8_zgmc_llg_nfiles_221.root", "READ");
+    chain->Add("/net/cms11/cms11r0/pico/NanoAODv12/htozgamma_redwood_v1/2023BPix/mc/skim_llg/pico_llg_DYto2L*.root");
   }
   else if (year == "2024"){
-    TChain* chain = new TChain("tree");
-    chain->Add("/net/cms11/cms11r0/pico/NanoAODv15/htozgamma_sequoia_v0/2024/mc/skim_llg/pico_llg_DYto2*.root");
-    picotree = chain;
+    chain->Add("/net/cms11/cms11r0/pico/NanoAODv15/htozgamma_sequoia_v0/2024/mc/skim_llg/pico_llg_DYto2E*.root");
+    chain->Add("/net/cms11/cms11r0/pico/NanoAODv15/htozgamma_sequoia_v0/2024/mc/skim_llg/pico_llg_DYto2Mu*.root");
   }
 
-  if (year != "2024"){
-    picotree = (TTree*)dyfile->Get("tree");
-  }
+  TTree* picotree = chain;
+
   auto fout = new TFile(("DY_photon_output_redwood_v1_"+year+std::string(cat.Data())+".root").c_str(), "RECREATE");
   Long64_t event;
   Int_t run;
@@ -70,6 +56,8 @@ void DY_photon_producer(string year, TString cat){
   std::vector<bool> *ph_ishard = new std::vector<bool>();
   std::vector<bool> *ph_id80 = new std::vector<bool>();
   std::vector<bool> *ph_elveto = new std::vector<bool>();
+  std::vector<int> *ph_elidx = new std::vector<int>();
+  std::vector<bool> *el_sig = new std::vector<bool>();
   std::vector<bool> *ph_isScEtaEB = new std::vector<bool>();
   std::vector<bool> *ph_isScEtaEE = new std::vector<bool>();
   std::vector<float> *ph_pt = new std::vector<float>();
@@ -108,6 +96,8 @@ void DY_photon_producer(string year, TString cat){
   picotree->SetBranchAddress("photon_phi", &ph_phi);
   picotree->SetBranchAddress("photon_id80", &ph_id80);
   picotree->SetBranchAddress("photon_elveto", &ph_elveto);
+  picotree->SetBranchAddress("photon_elidx", &ph_elidx);
+  picotree->SetBranchAddress("el_sig", &el_sig);
   picotree->SetBranchAddress("photon_isScEtaEE", &ph_isScEtaEE);
   picotree->SetBranchAddress("photon_isScEtaEB", &ph_isScEtaEB);
   picotree->SetBranchAddress("photon_energyErr", &ph_energyErr);
@@ -213,7 +203,7 @@ void DY_photon_producer(string year, TString cat){
     }
     bool vbf_pass = false;
     for (int j(0); j < ph_pt->size(); j++){
-      if ((*ph_pt)[j] > 15. && ((*ph_isScEtaEB)[j] || (*ph_isScEtaEE)[j]) && (*ph_elveto)[j] && (*ph_id80)[j]){
+      if ((*ph_pt)[j] > 15. && ((*ph_isScEtaEB)[j] || (*ph_isScEtaEE)[j]) && (*ph_elveto)[j] && (*ph_id80)[j] && ((*ph_elidx)[j] == -1 || !(*el_sig)[(*ph_elidx)[j]]) ){
 	index = j;
 	TLorentzVector g, ll;
 	ph_pt_ = (*ph_pt)[j];
