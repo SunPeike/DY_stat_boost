@@ -1,5 +1,20 @@
 # Run 3 DY Event Mixing
 
+## 0. Overview
+
+The goal of Run 3 DY event mixing is to increase the statistical size of the DY background sample by combining pile-up photons and Z candidates from different events. Both the photon and Z samples are selected from DY events containing pile-up photons.
+
+Photon and Z candidates are selected from PicoAOD files on the UCSB server, while MiniAOD information is used for photon truth matching on lxplus. Events are matched between PicoAOD and MiniAOD using the `(run, lumi, event)` triplet.
+
+| Step | Task | Input | Output | Server |
+|---|---|---|---|---|
+| 1 | Photon selection | PicoAOD | Photon candidates | UCSB |
+| 2 | Photon truth matching and PU photon selection | Photon candidates + MiniAOD | PU photons and event IDs | lxplus |
+| 3 | Z selection | PicoAOD + PU photon event IDs | Z candidates from PU-photon events | UCSB |
+| 4 | Event mixing | PU photons + Z candidates | Mixed Zγ sample | lxplus |
+
+CERNBox is used to transfer intermediate files between UCSB and lxplus.
+
 ## 1. Photon Selection
 
 `pico_script/DY_photon_producer.c`: Select events only using photon object selection.
