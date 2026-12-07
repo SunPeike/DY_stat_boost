@@ -1,8 +1,28 @@
 # Run 3 DY Event Mixing
 
-## 1. Environment Setup (UCSB)
+## 1. Photon Selection
 
-On cms37:
+`pico_script/DY_photon_producer.c`: Select events only using photon object selection.
+
+Photons associated with signal electrons are additionally rejected.
+
+### Input samples
+
+All input files are taken from `mc/skim_llg/` instead of merged Pico files.
+
+| Era | NanoAOD | Pico production | Input files |
+|---|---|---|---|
+| 2022 | v12 | htozgamma_redwood_v1 | pico_llg_DYto2L*.root |
+| 2022EE | v12 | htozgamma_redwood_v1 | pico_llg_DYto2L*.root |
+| 2023 | v12 | htozgamma_redwood_v1 | pico_llg_DYto2L*.root |
+| 2023BPix | v12 | htozgamma_redwood_v1 | pico_llg_DYto2L*.root |
+| 2024 | v15 | htozgamma_sequoia_v0 | pico_llg_DYto2E*.root, pico_llg_DYto2Mu*.root |
+
+Pico base directory: `/net/cms11/cms11r0/pico/`.
+
+### Environment setup and execution
+
+On UCSB (cms37), enter the EL8 container:
 
 ```bash
 source /cvmfs/cms.cern.ch/cmsset_default.sh
@@ -12,51 +32,67 @@ cmssw-el8 -B /net/cms2:/net/cms2 \
           -B /net/cms18:/net/cms18
 ```
 
-Inside the container:
+Inside the container, set up CMSSW:
 
 ```bash
 source /cvmfs/cms.cern.ch/cmsset_default.sh
-cd /net/cms2/cms2r0/sun/CMSSW_14_0_25/src
+
+export WORKDIR=<workdir>
+
+cd $WORKDIR/CMSSW_14_0_25/src
 cmsenv
 
-cd /net/cms2/cms2r0/sun/HZg/DY_stat_boost/pico_script
+cd $WORKDIR/HZg/DY_stat_boost/pico_script
 ```
 
-## 2. Photon Selection
+For reference, my WORKDIR (Peike) is:
+
+```bash
+export WORKDIR=/net/cms2/cms2r0/sun
+```
+
+The NanoAODv12 directory is a symbolic link to cms18,
+so cms18 must also be mounted.
+
+Run the photon producer:
 
 ```bash
 root -l -b -q 'DY_photon_producer.c("2024","ggf")'
 ```
 
-Supported years: 2022, 2022EE, 2023, 2023BPix, 2024.
+Arguments:
 
-Input Pico samples (skim_llg):
+- `year`: 2022, 2022EE, 2023, 2023BPix or 2024.
+- `cat`: Event category (e.g. ggf).
 
-- 2022-2023BPix: NanoAODv12, htozgamma_redwood_v1, DYto2L.
-- 2024: NanoAODv15, htozgamma_sequoia_v0, DYto2E and DYto2Mu.
+Output: `DY_photon_output_redwood_v1_2024ggf.root`.
 
-Photons associated with signal electrons are rejected.
-
-Output: `DY_photon_output_redwood_v1_2024ggf.root`
-
-## 3. Pile-up Photon Selection
+## 2. Photon Truth Matching and Pile-up Photon Selection
 
 TODO
 
-## 4. Z Selection
+## 3. Z Selection
 
-Update the CERNBox paths in `DY_Z_producer.c` to point to
-the PU photon event ID lists from Step 3.
+`pico_script/DY_Z_producer.c`: Select Z candidates from events containing selected pile-up photons.
+
+Use the same input Pico samples as in Step 1.
+
+Update the CERNBox paths in `DY_Z_producer.c` using
+the event ID lists produced in Step 2.
 
 Event ID format: `run:lumi:event`.
+
+Use the same UCSB environment as in Step 1.
 
 ```bash
 root -l -b -q 'DY_Z_producer.c("2024")'
 ```
 
-Select Z candidates from events containing selected PU photons.
+Output: `DY_Z_output_redwood_v1_2024.root`.
 
-Output: `DY_Z_output_redwood_v1_2024.root`
+## 4. Event Mixing
+
+TODO
 
 ---
 
