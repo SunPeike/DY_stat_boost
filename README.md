@@ -23,17 +23,24 @@ Photons associated with signal electrons are additionally rejected.
 
 ### Input samples
 
-All input files are taken from `mc/skim_llg/` instead of merged Pico files.
+All input files are taken directly from `skim_llg` rather than merged Pico files.
 
-| Era | NanoAOD | Pico production | Input files |
-|---|---|---|---|
-| 2022 | v12 | htozgamma_redwood_v1 | pico_llg_DYto2L*.root |
-| 2022EE | v12 | htozgamma_redwood_v1 | pico_llg_DYto2L*.root |
-| 2023 | v12 | htozgamma_redwood_v1 | pico_llg_DYto2L*.root |
-| 2023BPix | v12 | htozgamma_redwood_v1 | pico_llg_DYto2L*.root |
-| 2024 | v15 | htozgamma_sequoia_v0 | pico_llg_DYto2E*.root, pico_llg_DYto2Mu*.root |
+```text
+/net/cms11/cms11r0/pico/
+├── NanoAODv12/
+│   └── htozgamma_redwood_v1/
+│       ├── 2022/mc/skim_llg/pico_llg_DYto2L*.root
+│       ├── 2022EE/mc/skim_llg/pico_llg_DYto2L*.root
+│       ├── 2023/mc/skim_llg/pico_llg_DYto2L*.root
+│       └── 2023BPix/mc/skim_llg/pico_llg_DYto2L*.root
+└── NanoAODv15/
+    └── htozgamma_sequoia_v0/
+        └── 2024/mc/skim_llg/
+            ├── pico_llg_DYto2E*.root
+            └── pico_llg_DYto2Mu*.root
+```
 
-Pico base directory: `/net/cms11/cms11r0/pico/`.
+2022-2023BPix use inclusive DY samples, while 2024 uses separate electron and muon DY samples.
 
 ### Environment setup and execution
 
