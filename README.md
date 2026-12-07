@@ -87,7 +87,61 @@ Arguments:
 - `year`: 2022, 2022EE, 2023, 2023BPix or 2024.
 - `cat`: Event category (e.g. ggf).
 
-Output: `DY_photon_output_redwood_v1_2024ggf.root`.
+Output: `DY_photon_2024_ggf.root`.
+
+### Check the output
+
+```bash
+root -l DY_photon_2024_ggf.root
+```
+
+Inside ROOT:
+
+```cpp
+tree->GetEntries()
+tree->Print()
+.q
+```
+
+`GetEntries()` returns the number of selected photon entries.
+`Print()` displays the output tree structure.
+
+
+### Transfer the output to CERNBox
+
+Initialize a CMS grid proxy:
+
+```bash
+voms-proxy-init -voms cms -valid 192:00
+```
+
+Set your CERNBox working directory, for example:
+
+```bash
+export EOSDIR=/eos/user/p/peike/mixing_run3
+```
+
+Create the directories for the Run 3 mixing workflow:
+
+```bash
+for dir in photon truth_matching event_ids Z mixing validation; do
+    xrdfs eosuser.cern.ch mkdir -p "$EOSDIR/$dir"
+done
+```
+
+From `pico_script/`, upload the photon output:
+
+```bash
+xrdcp DY_photon_2024_ggf.root root://eosuser.cern.ch/${EOSDIR}/photon/
+```
+
+Check the uploaded file:
+
+```bash
+xrdfs eosuser.cern.ch ls -l "$EOSDIR/photon/"
+```
+
+The uploaded photon sample will be used for truth matching on lxplus.
 
 ## 2. Photon Truth Matching and Pile-up Photon Selection
 
@@ -110,7 +164,7 @@ Use the same UCSB environment as in Step 1.
 root -l -b -q 'DY_Z_producer.c("2024")'
 ```
 
-Output: `DY_Z_output_redwood_v1_2024.root`.
+Output: `DY_Z_2024.root`.
 
 ## 4. Event Mixing
 

@@ -119,7 +119,7 @@ void DY_Z_producer(string year_){
   TTree* picotree = chain;
 
   TFile* fout = new TFile(
-      ("DY_Z_output_redwood_v1_"+year_+".root").c_str(),
+      ("DY_Z_"+year_+".root").c_str(),
       "RECREATE");
 
   Long64_t event;

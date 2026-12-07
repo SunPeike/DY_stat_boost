@@ -40,7 +40,7 @@ void DY_photon_producer(string year, TString cat){
 
   TTree* picotree = chain;
 
-  auto fout = new TFile(("DY_photon_output_redwood_v1_"+year+std::string(cat.Data())+".root").c_str(), "RECREATE");
+  auto fout = new TFile(("DY_photon_"+year+"_"+std::string(cat.Data())+".root").c_str(), "RECREATE");
   Long64_t event;
   Int_t run;
   Int_t lumiblock;
