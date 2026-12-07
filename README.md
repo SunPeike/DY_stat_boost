@@ -45,7 +45,7 @@ cmsenv
 cd $WORKDIR/HZg/DY_stat_boost/pico_script
 ```
 
-For reference, my WORKDIR (Peike) is:
+For reference, my WORKDIR is:
 
 ```bash
 export WORKDIR=/net/cms2/cms2r0/sun
