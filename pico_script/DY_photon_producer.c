@@ -34,8 +34,7 @@ void DY_photon_producer(string year, TString cat){
     chain->Add("/net/cms11/cms11r0/pico/NanoAODv12/htozgamma_redwood_v1/2023BPix/mc/skim_llg/pico_llg_DYto2L*.root");
   }
   else if (year == "2024"){
-    chain->Add("/net/cms11/cms11r0/pico/NanoAODv15/htozgamma_sequoia_v0/2024/mc/skim_llg/pico_llg_DYto2E*.root");
-    chain->Add("/net/cms11/cms11r0/pico/NanoAODv15/htozgamma_sequoia_v0/2024/mc/skim_llg/pico_llg_DYto2Mu*.root");
+    chain->Add("/net/cms11/cms11r0/pico/NanoAODv15/htozgamma_sequoia_v0/2024/mc/skim_llg/pico_llg_DYto2*.root");
   }
 
   TTree* picotree = chain;
