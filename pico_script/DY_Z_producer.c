@@ -28,30 +28,13 @@ void DY_Z_producer(string year_){
 
   std::set<EventID> selected_ids;
 
-  // CERNBox event ID lists produced by photon truth matching.
+  // CERNBox event ID list produced by photon truth matching.
   // Event ID format: run:lumi:event.
-  // Update the paths below for each Run 3 era.
-  // For 2024, DYto2E and DYto2Mu are processed separately.
+  // All DY samples from the same era are merged into one list.
 
-  string event_id_path;
-  string mu_event_id_path;
-
-  if (year_ == "2022"){
-    event_id_path = ""; // TODO
-  }
-  else if (year_ == "2022EE"){
-    event_id_path = ""; // TODO
-  }
-  else if (year_ == "2023"){
-    event_id_path = ""; // TODO
-  }
-  else if (year_ == "2023BPix"){
-    event_id_path = ""; // TODO
-  }
-  else if (year_ == "2024"){
-    event_id_path = "/eos/user/p/peike/el_ph_removal/combined/el_event_ids_combined.txt";
-    mu_event_id_path = ""; // TODO
-  }
+  string event_id_path =
+      "/eos/user/p/peike/mixing_run3/event_ids/"
+      "DY_event_ids_" + year_ + ".txt";
 
   string command = "xrdfs eosuser.cern.ch cat " + event_id_path;
 
@@ -112,8 +95,7 @@ void DY_Z_producer(string year_){
     chain->Add("/net/cms11/cms11r0/pico/NanoAODv12/htozgamma_redwood_v1/2023BPix/mc/skim_llg/pico_llg_DYto2L*.root");
   }
   else if (year_ == "2024"){
-    chain->Add("/net/cms11/cms11r0/pico/NanoAODv15/htozgamma_sequoia_v0/2024/mc/skim_llg/pico_llg_DYto2E*.root");
-    chain->Add("/net/cms11/cms11r0/pico/NanoAODv15/htozgamma_sequoia_v0/2024/mc/skim_llg/pico_llg_DYto2Mu*.root");
+    chain->Add("/net/cms11/cms11r0/pico/NanoAODv15/htozgamma_sequoia_v0/2024/mc/skim_llg/pico_llg_DYto2*.root");
   }
 
   TTree* picotree = chain;
