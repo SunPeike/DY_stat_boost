@@ -15,6 +15,8 @@ Photon and Z candidates are selected from PicoAOD files on the UCSB server, whil
 
 CERNBox is used to transfer intermediate files between UCSB and lxplus.
 
+The current production uses 2024 DY samples. The same mixing sample will be used for 2025 and 2026.
+
 ## 1. Photon Selection
 
 `pico_script/DY_photon_producer.c`: Select events only using photon object selection.
@@ -27,20 +29,15 @@ All input files are taken directly from `skim_llg` rather than merged Pico files
 
 ```text
 /net/cms11/cms11r0/pico/
-├── NanoAODv12/
-│   └── htozgamma_redwood_v1/
-│       ├── 2022/mc/skim_llg/pico_llg_DYto2L*.root
-│       ├── 2022EE/mc/skim_llg/pico_llg_DYto2L*.root
-│       ├── 2023/mc/skim_llg/pico_llg_DYto2L*.root
-│       └── 2023BPix/mc/skim_llg/pico_llg_DYto2L*.root
 └── NanoAODv15/
     └── htozgamma_sequoia_v0/
         └── 2024/mc/skim_llg/
             ├── pico_llg_DYto2E*.root
-            └── pico_llg_DYto2Mu*.root
+            ├── pico_llg_DYto2Mu*.root
+            └── pico_llg_DYto2Tau*.root
 ```
 
-2022-2023BPix use inclusive DY samples, while 2024 uses separate electron and muon DY samples.
+The 2024 production includes electron, muon and tau DY samples.
 
 ### Environment setup and execution
 
@@ -84,7 +81,7 @@ root -l -b -q 'DY_photon_producer.c("2024","ggf")'
 
 Arguments:
 
-- `year`: 2022, 2022EE, 2023, 2023BPix or 2024.
+- `year`: currently 2024.
 - `cat`: Event category (e.g. ggf).
 
 Output: `DY_photon_2024_ggf.root`.
@@ -159,35 +156,11 @@ NanoAOD samples used in Step 1.
 
 | Era | DY sample | MiniAOD processing campaign |
 | --- | --- | --- |
-| 2022 | Inclusive | Run3Summer22MiniAODv4-130X_mcRun3_2022_realistic_v5-v5 |
-| 2022 | Extension | Run3Summer22MiniAODv4-130X_mcRun3_2022_realistic_v5_ext1-v2 |
-| 2022EE | Inclusive | Run3Summer22EEMiniAODv4-130X_mcRun3_2022_realistic_postEE_v6-v2 |
-| 2022EE | Extension | Run3Summer22EEMiniAODv4-130X_mcRun3_2022_realistic_postEE_v6_ext1-v1 |
-| 2023 | Inclusive | Run3Summer23MiniAODv4-130X_mcRun3_2023_realistic_v14-v1 |
-| 2023BPix | Inclusive | Run3Summer23BPixMiniAODv4-130X_mcRun3_2023_realistic_postBPix_v2-v3 |
 | 2024 | DYto2E | RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v4 |
 | 2024 | DYto2Mu | RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v6 |
+| 2024 | DYto2Tau | RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v7 |
 
 The full dataset names are defined in `AOD_script/crab_submit.py`.
-
-**Note on 2022 MiniAOD datasets:**
-
-The original MiniAOD parent datasets used for the NanoAODv12
-production are now marked as INVALID and have no valid files
-listed in DAS.
-
-The following available versions are used for truth matching:
-
-| Sample | Original parent | Matching input |
-| --- | --- | --- |
-| 2022 | v5-v2 | v5-v5 |
-| 2022 extension | v5_ext1-v1 | v5_ext1-v2 |
-
-Event matching coverage and truth compatibility with the original
-Pico samples remain to be validated.
-
-The MiniAOD dataset availability for other eras should also be
-checked before submission.
 
 The photon ROOT files are read from CERNBox:
 
@@ -289,10 +262,9 @@ python3 crab_submit.py 2024
 
 Arguments:
 
-- `year`: 2022, 2022EE, 2023, 2023BPix or 2024.
+- `year`: currently 2024.
 
-The submission script automatically submits both nominal and extension
-datasets for 2022 and 2022EE, and both electron and muon datasets for 2024.
+The submission script automatically submits the electron, muon and tau DY datasets.
 
 File-based splitting is used with 100 MiniAOD files per job.
 
@@ -304,6 +276,8 @@ For example, for 2024:
 crab status -d ~/crab_projects_mixing_run3/crab_DY_2024El_truth_v2
 
 crab status -d ~/crab_projects_mixing_run3/crab_DY_2024Mu_truth_v2
+
+crab status -d ~/crab_projects_mixing_run3/crab_DY_2024Tau_truth_v2
 ```
 
 Resubmit failed jobs when necessary:
@@ -333,8 +307,9 @@ TODO.
 
 Use the same input Pico samples as in Step 1.
 
-Update the CERNBox paths in `DY_Z_producer.c` using
-the event ID lists produced in Step 2.
+The event ID list produced in Step 2 is read directly from CERNBox:
+
+`mixing_run3/event_ids/DY_event_ids_<year>.txt`.
 
 Event ID format: `run:lumi:event`.
 
