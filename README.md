@@ -159,8 +159,8 @@ NanoAOD samples used in Step 1.
 
 | Era | DY sample | MiniAOD processing campaign |
 | --- | --- | --- |
-| 2022 | Inclusive | Run3Summer22MiniAODv4-130X_mcRun3_2022_realistic_v5-v2 |
-| 2022 | Extension | Run3Summer22MiniAODv4-130X_mcRun3_2022_realistic_v5_ext1-v1 |
+| 2022 | Inclusive | Run3Summer22MiniAODv4-130X_mcRun3_2022_realistic_v5-v5 |
+| 2022 | Extension | Run3Summer22MiniAODv4-130X_mcRun3_2022_realistic_v5_ext1-v2 |
 | 2022EE | Inclusive | Run3Summer22EEMiniAODv4-130X_mcRun3_2022_realistic_postEE_v6-v2 |
 | 2022EE | Extension | Run3Summer22EEMiniAODv4-130X_mcRun3_2022_realistic_postEE_v6_ext1-v1 |
 | 2023 | Inclusive | Run3Summer23MiniAODv4-130X_mcRun3_2023_realistic_v14-v1 |
@@ -169,6 +169,25 @@ NanoAOD samples used in Step 1.
 | 2024 | DYto2Mu | RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v6 |
 
 The full dataset names are defined in `AOD_script/crab_submit.py`.
+
+**Note on 2022 MiniAOD datasets:**
+
+The original MiniAOD parent datasets used for the NanoAODv12
+production are now marked as INVALID and have no valid files
+listed in DAS.
+
+The following available versions are used for truth matching:
+
+| Sample | Original parent | Matching input |
+| --- | --- | --- |
+| 2022 | v5-v2 | v5-v5 |
+| 2022 extension | v5_ext1-v1 | v5_ext1-v2 |
+
+Event matching coverage and truth compatibility with the original
+Pico samples remain to be validated.
+
+The MiniAOD dataset availability for other eras should also be
+checked before submission.
 
 The photon ROOT files are read from CERNBox:
 
@@ -282,15 +301,15 @@ File-based splitting is used with 100 MiniAOD files per job.
 For example, for 2024:
 
 ```bash
-crab status -d ~/crab_projects_mixing_run3/crab_DY_2024El_truth
+crab status -d ~/crab_projects_mixing_run3/crab_DY_2024El_truth_v2
 
-crab status -d ~/crab_projects_mixing_run3/crab_DY_2024Mu_truth
+crab status -d ~/crab_projects_mixing_run3/crab_DY_2024Mu_truth_v2
 ```
 
 Resubmit failed jobs when necessary:
 
 ```bash
-crab resubmit -d ~/crab_projects_mixing_run3/crab_DY_2024El_truth
+crab resubmit -d ~/crab_projects_mixing_run3/crab_DY_2024El_truth_v2
 ```
 
 ### Output

@@ -9,8 +9,8 @@ DYMU = "/DYto2Mu-2Jets_Bin-MLL-50_TuneCP5_13p6TeV_amcatnloFXFX-pythia8"
 
 DATASETS = {
     "2022": {
-        "2022": DY + "/Run3Summer22MiniAODv4-130X_mcRun3_2022_realistic_v5-v2/MINIAODSIM",
-        "2022_ext": DY + "/Run3Summer22MiniAODv4-130X_mcRun3_2022_realistic_v5_ext1-v1/MINIAODSIM",
+        "2022": DY + "/Run3Summer22MiniAODv4-130X_mcRun3_2022_realistic_v5-v5/MINIAODSIM",
+        "2022_ext": DY + "/Run3Summer22MiniAODv4-130X_mcRun3_2022_realistic_v5_ext1-v2/MINIAODSIM",
     },
 
     "2022EE": {
@@ -48,7 +48,7 @@ def submit(year, sample):
     )
 
     output_file = "photon_truth_" + sample + ".root"
-    request_name = "DY_" + sample + "_truth"
+    request_name = "DY_" + sample + "_truth_v2"
 
     cfg = config()
 
@@ -86,7 +86,7 @@ def submit(year, sample):
     cfg.Site.storageSite = "T3_CH_CERNBOX"
 
     result = crabCommand("submit", config=cfg)
-    if result.get("status") != "SUCCESS":
+    if result.get("commandStatus") != "SUCCESS":
         raise RuntimeError("Submission failed: " + str(result))
 
 
