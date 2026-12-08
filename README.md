@@ -145,7 +145,168 @@ The uploaded photon sample will be used for truth matching on lxplus.
 
 ## 2. Photon Truth Matching and Pile-up Photon Selection
 
-TODO
+`AOD_script/plugins/PUPhotonSelection.cc` performs event matching,
+generator-level truth matching and pile-up photon selection directly
+using MiniAOD samples.
+
+Events are matched using `(run, lumiblock, event)`.
+Selected photons are saved using the original no-match photon selection.
+
+### Input samples
+
+The MiniAOD datasets are obtained from the parent datasets of the
+NanoAOD samples used in Step 1.
+
+| Era | DY sample | MiniAOD processing campaign |
+| --- | --- | --- |
+| 2022 | Inclusive | Run3Summer22MiniAODv4-130X_mcRun3_2022_realistic_v5-v2 |
+| 2022 | Extension | Run3Summer22MiniAODv4-130X_mcRun3_2022_realistic_v5_ext1-v1 |
+| 2022EE | Inclusive | Run3Summer22EEMiniAODv4-130X_mcRun3_2022_realistic_postEE_v6-v2 |
+| 2022EE | Extension | Run3Summer22EEMiniAODv4-130X_mcRun3_2022_realistic_postEE_v6_ext1-v1 |
+| 2023 | Inclusive | Run3Summer23MiniAODv4-130X_mcRun3_2023_realistic_v14-v1 |
+| 2023BPix | Inclusive | Run3Summer23BPixMiniAODv4-130X_mcRun3_2023_realistic_postBPix_v2-v3 |
+| 2024 | DYto2E | RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v4 |
+| 2024 | DYto2Mu | RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v6 |
+
+The full dataset names are defined in `AOD_script/crab_submit.py`.
+
+The photon ROOT files are read from CERNBox:
+
+```text
+mixing_run3/photon/DY_photon_<year>_ggf.root
+```
+
+### Environment setup
+
+On lxplus, enter the EL8 environment:
+
+```bash
+cmssw-el8
+```
+
+Set up CMSSW:
+
+```bash
+source /cvmfs/cms.cern.ch/cmsset_default.sh
+export SCRAM_ARCH=el8_amd64_gcc12
+cd ~/CMSSW_15_0_2/src
+cmsenv
+```
+
+The repository is located at:
+
+```text
+CMSSW_15_0_2/src/HZg/DY_stat_boost/
+```
+
+### Plugin installation and compilation
+
+Create the CMSSW package and link the plugin source directory
+to the Git repository:
+
+```bash
+cd "$CMSSW_BASE/src/HZg"
+
+mkdir -p PUPhotonSelection
+
+ln -s ../DY_stat_boost/AOD_script/plugins PUPhotonSelection/plugins
+```
+
+This symbolic link ensures that CMSSW compiles the source code
+maintained in the repository. It only needs to be created once.
+
+Compile the plugin:
+
+```bash
+cd "$CMSSW_BASE/src"
+scram b -j 4
+```
+
+When replacing an old plugin or changing its name, remove the obsolete
+CMSSW packages and perform a clean build:
+
+```bash
+scram b clean
+scram b -j 4
+```
+
+Check the compiled plugin:
+
+```bash
+edmPluginDump | grep PUPhotonSelection
+
+ls -lh "$CMSSW_BASE/lib/$SCRAM_ARCH/pluginHZgPUPhotonSelectionPlugins.so"
+```
+
+Recompilation is only required when the C++ source or BuildFile
+is modified.
+
+### CRAB submission
+
+Initialize CRAB and the CMS grid proxy:
+
+```bash
+source /cvmfs/cms.cern.ch/crab3/crab.sh
+
+voms-proxy-init -voms cms -valid 192:00
+```
+
+Keep the CRAB working directory outside the CMSSW release area
+to avoid including historical task directories and sandboxes
+in subsequent submissions.
+
+```bash
+mkdir -p ~/crab_projects_mixing_run3
+```
+
+Check the CERNBox input path and CRAB working directory
+in `crab_submit.py` before submission.
+
+```bash
+cd "$CMSSW_BASE/src/HZg/DY_stat_boost/AOD_script"
+
+python3 crab_submit.py 2024
+```
+
+Arguments:
+
+- `year`: 2022, 2022EE, 2023, 2023BPix or 2024.
+
+The submission script automatically submits both nominal and extension
+datasets for 2022 and 2022EE, and both electron and muon datasets for 2024.
+
+File-based splitting is used with 100 MiniAOD files per job.
+
+### Monitor CRAB tasks
+
+For example, for 2024:
+
+```bash
+crab status -d ~/crab_projects_mixing_run3/crab_DY_2024El_truth
+
+crab status -d ~/crab_projects_mixing_run3/crab_DY_2024Mu_truth
+```
+
+Resubmit failed jobs when necessary:
+
+```bash
+crab resubmit -d ~/crab_projects_mixing_run3/crab_DY_2024El_truth
+```
+
+### Output
+
+CRAB outputs are stored under the CERNBox working directory:
+
+```text
+mixing_run3/truth_matching/<year>/<sample>/
+```
+
+Each output ROOT file contains the selected pile-up photon candidates
+in `photonTruth/tree`.
+
+### Merge outputs and extract event IDs
+
+TODO.
 
 ## 3. Z Selection
 
