@@ -9,11 +9,14 @@ Photon and Z candidates are selected from PicoAOD files on the UCSB server, whil
 | Step | Task | Input | Output | Server |
 |---|---|---|---|---|
 | 1 | Photon selection | PicoAOD | Photon candidates | UCSB |
-| 2 | Photon truth matching and PU photon selection | Photon candidates + MiniAOD | PU photons and event IDs | lxplus |
-| 3 | Z selection | PicoAOD + PU photon event IDs | Z candidates from PU-photon events | UCSB |
-| 4 | Event mixing | PU photons + Z candidates | Mixed Zγ sample | lxplus |
+| 2 | Photon truth matching and PU photon selection | Photon candidates + MiniAOD | PU photon ROOT files | lxplus |
+| 3 | Extract event IDs | PU photon ROOT files | Event ID TXT files | lxplus |
+| 4 | Z selection | PicoAOD + PU photon event IDs | Z candidates from PU-photon events | UCSB |
+| 5 | Event mixing | PU photons + Z candidates | Mixed Zγ sample | lxplus |
 
 CERNBox is used to transfer intermediate files between UCSB and lxplus.
+
+The GGF and VBF categories are processed independently throughout the workflow.
 
 The current production uses 2024 DY samples. The same mixing sample will be used for 2025 and 2026.
 
@@ -37,7 +40,7 @@ All input files are taken directly from `skim_llg` rather than merged Pico files
             └── pico_llg_DYto2Tau*.root
 ```
 
-The 2024 production includes electron, muon and tau DY samples.
+Photon candidates are selected from the 2024 DYto2E, DYto2Mu and DYto2Tau Pico samples.
 
 ### Environment setup and execution
 
@@ -77,14 +80,18 @@ Run the photon producer:
 
 ```bash
 root -l -b -q 'DY_photon_producer.c("2024","ggf")'
+root -l -b -q 'DY_photon_producer.c("2024","vbf")'
 ```
 
 Arguments:
 
 - `year`: currently 2024.
-- `cat`: Event category (e.g. ggf).
+- `cat`: Event category (`ggf` or `vbf`).
 
-Output: `DY_photon_2024_ggf.root`.
+Outputs:
+
+- `DY_photon_2024_ggf.root`
+- `DY_photon_2024_vbf.root`
 
 ### Check the output
 
@@ -130,6 +137,7 @@ From `pico_script/`, upload the photon output:
 
 ```bash
 xrdcp DY_photon_2024_ggf.root root://eosuser.cern.ch/${EOSDIR}/photon/
+xrdcp DY_photon_2024_vbf.root root://eosuser.cern.ch/${EOSDIR}/photon/
 ```
 
 Check the uploaded file:
@@ -165,7 +173,7 @@ The full dataset names are defined in `AOD_script/crab_submit.py`.
 The photon ROOT files are read from CERNBox:
 
 ```text
-mixing_run3/photon/DY_photon_<year>_ggf.root
+mixing_run3/photon/DY_photon_<year>_<cat>.root
 ```
 
 ### Environment setup
@@ -257,33 +265,39 @@ in `crab_submit.py` before submission.
 ```bash
 cd "$CMSSW_BASE/src/HZg/DY_stat_boost/AOD_script"
 
-python3 crab_submit.py 2024
+python3 crab_submit.py 2024 ggf el
+python3 crab_submit.py 2024 ggf mu
+python3 crab_submit.py 2024 ggf tau
+
+python3 crab_submit.py 2024 vbf el
+python3 crab_submit.py 2024 vbf mu
+python3 crab_submit.py 2024 vbf tau
 ```
 
 Arguments:
 
 - `year`: currently 2024.
+- `cat`: `ggf` or `vbf`.
+- `flavour`: `el`, `mu` or `tau`.
 
-The submission script automatically submits the electron, muon and tau DY datasets.
+Each command submits one CRAB task. Six tasks are submitted in total.
 
 File-based splitting is used with 100 MiniAOD files per job.
 
 ### Monitor CRAB tasks
 
-For example, for 2024:
-
 ```bash
-crab status -d ~/crab_projects_mixing_run3/crab_DY_2024El_truth_v2
-
-crab status -d ~/crab_projects_mixing_run3/crab_DY_2024Mu_truth_v2
-
-crab status -d ~/crab_projects_mixing_run3/crab_DY_2024Tau_truth_v2
+for cat in ggf vbf; do
+    for flavour in el mu tau; do
+        crab status -d ~/crab_projects_mixing_run3/crab_DY_2024_${cat}_${flavour}
+    done
+done
 ```
 
-Resubmit failed jobs when necessary:
+Resubmit failed jobs when necessary, for example:
 
 ```bash
-crab resubmit -d ~/crab_projects_mixing_run3/crab_DY_2024El_truth_v2
+crab resubmit -d ~/crab_projects_mixing_run3/crab_DY_2024_vbf_mu
 ```
 
 ### Output
@@ -291,39 +305,105 @@ crab resubmit -d ~/crab_projects_mixing_run3/crab_DY_2024El_truth_v2
 CRAB outputs are stored under the CERNBox working directory:
 
 ```text
-mixing_run3/truth_matching/<year>/<sample>/
+mixing_run3/truth_matching/<year>/<cat>/<flavour>/
 ```
 
 Each output ROOT file contains the selected pile-up photon candidates
 in `photonTruth/tree`.
 
-### Merge outputs and extract event IDs
+## 3. Extract Event IDs
 
-TODO.
+`AOD_script/extract_event_ids.py` reads the PU photon ROOT files
+and extracts the `(run, lumiblock, photon_event)` triplets.
 
-## 3. Z Selection
+The CRAB output ROOT files are kept separately without merging.
 
-`pico_script/DY_Z_producer.c`: Select Z candidates from events containing selected pile-up photons.
+After all CRAB tasks for a category have finished, run on lxplus:
 
-Use the same input Pico samples as in Step 1.
+```bash
+cd "$CMSSW_BASE/src/HZg/DY_stat_boost/AOD_script"
 
-The event ID list produced in Step 2 is read directly from CERNBox:
+python3 extract_event_ids.py 2024 ggf
+python3 extract_event_ids.py 2024 vbf
+```
 
-`mixing_run3/event_ids/DY_event_ids_<year>.txt`.
+The script reads all ROOT files under:
+
+```text
+mixing_run3/truth_matching/<year>/<cat>/
+```
+
+Outputs on CERNBox:
+
+```text
+mixing_run3/event_ids/DY_event_ids_2024_ggf.txt
+mixing_run3/event_ids/DY_event_ids_2024_vbf.txt
+```
 
 Event ID format: `run:lumi:event`.
 
-Use the same UCSB environment as in Step 1.
+The TXT files are used for Z selection only. The original PU photon
+ROOT files are retained for event mixing.
 
-```bash
-root -l -b -q 'DY_Z_producer.c("2024")'
+## 4. Z Selection
+
+`pico_script/DY_Z_producer.c`: Select Z candidates from events
+containing selected pile-up photons.
+
+Use the same input Pico samples and UCSB environment as in Step 1.
+
+The event ID list is read directly from CERNBox:
+
+```text
+mixing_run3/event_ids/DY_event_ids_<year>_<cat>.txt
 ```
 
-Output: `DY_Z_2024.root`.
+Run the Z producer from `pico_script/`:
 
-## 4. Event Mixing
+```bash
+root -l -b -q 'DY_Z_producer.c("2024","ggf")'
+root -l -b -q 'DY_Z_producer.c("2024","vbf")'
+```
 
-TODO
+Outputs:
+
+- `DY_Z_2024_ggf.root`
+- `DY_Z_2024_vbf.root`
+
+Upload the Z samples to CERNBox:
+
+```bash
+export EOSDIR=/eos/user/p/peike/mixing_run3
+
+xrdcp DY_Z_2024_ggf.root root://eosuser.cern.ch/${EOSDIR}/Z/
+xrdcp DY_Z_2024_vbf.root root://eosuser.cern.ch/${EOSDIR}/Z/
+```
+
+Check the uploaded files:
+
+```bash
+xrdfs eosuser.cern.ch ls -l "$EOSDIR/Z/"
+```
+
+## 5. Event Mixing
+
+TODO.
+
+## CERNBox Directory Structure
+
+```text
+mixing_run3/
+├── photon/
+│   └── DY_photon_<year>_<cat>.root
+├── truth_matching/
+│   └── <year>/<cat>/<flavour>/
+├── event_ids/
+│   └── DY_event_ids_<year>_<cat>.txt
+├── Z/
+│   └── DY_Z_<year>_<cat>.root
+├── mixing/
+└── validation/
+```
 
 ---
 
