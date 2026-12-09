@@ -4,31 +4,33 @@
 
 The goal of Run 3 DY event mixing is to increase the statistical size of the DY background sample by combining pile-up photons and Z candidates from different events. Both the photon and Z samples are selected from DY events containing pile-up photons.
 
-Photon and Z candidates are selected from PicoAOD files on the UCSB server, while MiniAOD information is used for photon truth matching on lxplus. Events are matched between PicoAOD and MiniAOD using the `(run, lumi, event)` triplet.
+Photon and Z candidates are selected from PicoAOD files on the UCSB server, while MiniAOD information is used for photon truth matching on lxplus.
 
 | Step | Task | Input | Output | Server |
 |---|---|---|---|---|
 | 1 | Photon selection | PicoAOD | Photon candidates | UCSB |
 | 2 | Photon truth matching and PU photon selection | Photon candidates + MiniAOD | PU photon ROOT files | lxplus |
-| 3 | Extract event IDs | PU photon ROOT files | Event ID TXT files | lxplus |
-| 4 | Z selection | PicoAOD + PU photon event IDs | Z candidates from PU-photon events | UCSB |
-| 5 | Event mixing | PU photons + Z candidates | Mixed Zγ sample | lxplus |
+| 3 | Extract event IDs | PU photon ROOT files | PU Photon IDs | lxplus |
+| 4 | Z selection | PicoAOD + PU photon IDs | Z candidates from PU-photon events | UCSB |
+| 5 | Event mixing | PU photons + Z candidates | Mixing sample | lxplus |
+
+Events are matched between PicoAOD and MiniAOD using the `(run, lumi, event)` triplet.
 
 CERNBox is used to transfer intermediate files between UCSB and lxplus.
 
 The GGF and VBF categories are processed independently throughout the workflow.
 
-The current production uses 2024 DY samples. The same mixing sample will be used for 2025 and 2026.
+The current production uses 2024 (same for 25 and 26) DY samples.
 
 ## 1. Photon Selection
 
-`pico_script/DY_photon_producer.c`: Select events only using photon object selection.
+`pico_script/DY_photon_producer.c`: Select photons. 
 
-Photons associated with signal electrons are additionally rejected.
+Electron fake photons are rejected.
 
 ### Input samples
 
-All input files are taken directly from `skim_llg` rather than merged Pico files.
+All pico input files are taken directly from `skim_llg`.
 
 ```text
 /net/cms11/cms11r0/pico/
@@ -40,8 +42,6 @@ All input files are taken directly from `skim_llg` rather than merged Pico files
             └── pico_llg_DYto2Tau*.root
 ```
 
-Photon candidates are selected from the 2024 DYto2E, DYto2Mu and DYto2Tau Pico samples.
-
 ### Environment setup and execution
 
 On UCSB (cms37), enter the EL8 container:
@@ -49,9 +49,7 @@ On UCSB (cms37), enter the EL8 container:
 ```bash
 source /cvmfs/cms.cern.ch/cmsset_default.sh
 
-cmssw-el8 -B /net/cms2:/net/cms2 \
-          -B /net/cms11:/net/cms11 \
-          -B /net/cms18:/net/cms18
+cmssw-el8 -B /net/cms2:/net/cms2 -B /net/cms11:/net/cms11 -B /net/cms18:/net/cms18
 ```
 
 Inside the container, set up CMSSW:
@@ -67,7 +65,7 @@ cmsenv
 cd $WORKDIR/HZg/DY_stat_boost/pico_script
 ```
 
-For reference, my WORKDIR is:
+For example, my WORKDIR is:
 
 ```bash
 export WORKDIR=/net/cms2/cms2r0/sun
@@ -82,11 +80,6 @@ Run the photon producer:
 root -l -b -q 'DY_photon_producer.c("2024","ggf")'
 root -l -b -q 'DY_photon_producer.c("2024","vbf")'
 ```
-
-Arguments:
-
-- `year`: currently 2024.
-- `cat`: Event category (`ggf` or `vbf`).
 
 Outputs:
 
@@ -123,11 +116,6 @@ Set your CERNBox working directory, for example:
 
 ```bash
 export EOSDIR=/eos/user/p/peike/mixing_run3
-```
-
-Create the directories for the Run 3 mixing workflow:
-
-```bash
 for dir in photon truth_matching event_ids Z mixing validation; do
     xrdfs eosuser.cern.ch mkdir -p "$EOSDIR/$dir"
 done
@@ -140,22 +128,15 @@ xrdcp DY_photon_2024_ggf.root root://eosuser.cern.ch/${EOSDIR}/photon/
 xrdcp DY_photon_2024_vbf.root root://eosuser.cern.ch/${EOSDIR}/photon/
 ```
 
-Check the uploaded file:
-
-```bash
-xrdfs eosuser.cern.ch ls -l "$EOSDIR/photon/"
-```
-
 The uploaded photon sample will be used for truth matching on lxplus.
 
 ## 2. Photon Truth Matching and Pile-up Photon Selection
 
-`AOD_script/plugins/PUPhotonSelection.cc` performs event matching,
-generator-level truth matching and pile-up photon selection directly
-using MiniAOD samples.
+`AOD_script/plugins/PUPhotonSelection.cc` takes the photon selected from 
+pico and uses extra information from MiniAOD (see more in Input samples) 
+to select PU photons.
 
 Events are matched using `(run, lumiblock, event)`.
-Selected photons are saved using the original no-match photon selection.
 
 ### Input samples
 
@@ -170,7 +151,7 @@ NanoAOD samples used in Step 1.
 
 The full dataset names are defined in `AOD_script/crab_submit.py`.
 
-The photon ROOT files are read from CERNBox:
+The pico photon ROOT files are read from CERNBox:
 
 ```text
 mixing_run3/photon/DY_photon_<year>_<cat>.root
@@ -178,15 +159,10 @@ mixing_run3/photon/DY_photon_<year>_<cat>.root
 
 ### Environment setup
 
-On lxplus, enter the EL8 environment:
+On lxplus, do:
 
 ```bash
 cmssw-el8
-```
-
-Set up CMSSW:
-
-```bash
 source /cvmfs/cms.cern.ch/cmsset_default.sh
 export SCRAM_ARCH=el8_amd64_gcc12
 cd ~/CMSSW_15_0_2/src
@@ -201,7 +177,7 @@ CMSSW_15_0_2/src/HZg/DY_stat_boost/
 
 ### Plugin installation and compilation
 
-Create the CMSSW package and link the plugin source directory
+One-time: Create the CMSSW package and link the plugin source directory
 to the Git repository:
 
 ```bash
@@ -213,29 +189,13 @@ ln -s ../DY_stat_boost/AOD_script/plugins PUPhotonSelection/plugins
 ```
 
 This symbolic link ensures that CMSSW compiles the source code
-maintained in the repository. It only needs to be created once.
+maintained in the repository.
 
 Compile the plugin:
 
 ```bash
 cd "$CMSSW_BASE/src"
 scram b -j 4
-```
-
-When replacing an old plugin or changing its name, remove the obsolete
-CMSSW packages and perform a clean build:
-
-```bash
-scram b clean
-scram b -j 4
-```
-
-Check the compiled plugin:
-
-```bash
-edmPluginDump | grep PUPhotonSelection
-
-ls -lh "$CMSSW_BASE/lib/$SCRAM_ARCH/pluginHZgPUPhotonSelectionPlugins.so"
 ```
 
 Recompilation is only required when the C++ source or BuildFile
@@ -280,10 +240,6 @@ Arguments:
 - `cat`: `ggf` or `vbf`.
 - `flavour`: `el`, `mu` or `tau`.
 
-Each command submits one CRAB task. Six tasks are submitted in total.
-
-File-based splitting is used with 100 MiniAOD files per job.
-
 ### Monitor CRAB tasks
 
 ```bash
@@ -313,12 +269,12 @@ in `photonTruth/tree`.
 
 ## 3. Extract Event IDs
 
-`AOD_script/extract_event_ids.py` reads the PU photon ROOT files
-and extracts the `(run, lumiblock, photon_event)` triplets.
+To avoid recoiling photon, the Z bosons used in mixing are coming 
+from events that contain PU photons. 
+So the `(run, lumiblock, photon_event)` triplets from step 2 is 
+extracted by `AOD_script/extract_event_ids.py` 
 
-The CRAB output ROOT files are kept separately without merging.
-
-After all CRAB tasks for a category have finished, run on lxplus:
+On lxplus:
 
 ```bash
 cd "$CMSSW_BASE/src/HZg/DY_stat_boost/AOD_script"
@@ -339,11 +295,6 @@ Outputs on CERNBox:
 mixing_run3/event_ids/DY_event_ids_2024_ggf.txt
 mixing_run3/event_ids/DY_event_ids_2024_vbf.txt
 ```
-
-Event ID format: `run:lumi:event`.
-
-The TXT files are used for Z selection only. The original PU photon
-ROOT files are retained for event mixing.
 
 ## 4. Z Selection
 
@@ -377,12 +328,6 @@ export EOSDIR=/eos/user/p/peike/mixing_run3
 
 xrdcp DY_Z_2024_ggf.root root://eosuser.cern.ch/${EOSDIR}/Z/
 xrdcp DY_Z_2024_vbf.root root://eosuser.cern.ch/${EOSDIR}/Z/
-```
-
-Check the uploaded files:
-
-```bash
-xrdfs eosuser.cern.ch ls -l "$EOSDIR/Z/"
 ```
 
 ## 5. Event Mixing
