@@ -22,7 +22,7 @@
 #include "TVector3.h"
 #include "MVAfunc.cxx"
 
-void DY_Z_producer(string year_){
+void DY_Z_producer(string year_, string cat){
 
   using EventID = std::tuple<Int_t, Int_t, Long64_t>;
 
@@ -30,11 +30,11 @@ void DY_Z_producer(string year_){
 
   // CERNBox event ID list produced by photon truth matching.
   // Event ID format: run:lumi:event.
-  // All DY samples from the same era are merged into one list.
+  // Event IDs from the same year and category.
 
   string event_id_path =
       "/eos/user/p/peike/mixing_run3/event_ids/"
-      "DY_event_ids_" + year_ + ".txt";
+      "DY_event_ids_" + year_ + "_" + cat + ".txt";
 
   string command = "xrdfs eosuser.cern.ch cat " + event_id_path;
 
@@ -89,7 +89,7 @@ void DY_Z_producer(string year_){
   TTree* picotree = chain;
 
   TFile* fout = new TFile(
-      ("DY_Z_"+year_+".root").c_str(),
+      ("DY_Z_"+year_+"_"+cat+".root").c_str(),
       "RECREATE");
 
   Long64_t event;
