@@ -13,6 +13,7 @@ Photon and Z candidates are selected from PicoAOD files on the UCSB server, whil
 | 3 | Extract event IDs | PU photon ROOT files | PU Photon IDs | lxplus |
 | 4 | Z selection | PicoAOD + PU photon IDs | Z candidates from PU-photon events | UCSB |
 | 5 | Event mixing | PU photons + Z candidates | Mixing sample | lxplus |
+| 6 | Validation | Original PU events + Mixing sample | Comparison plots | UCSB |
 
 Events are matched between PicoAOD and MiniAOD using the `(run, lumi, event)` triplet.
 
@@ -20,7 +21,7 @@ CERNBox is used to transfer intermediate files between UCSB and lxplus.
 
 The GGF and VBF categories are processed independently throughout the workflow.
 
-The current production uses 2024 (same for 25 and 26) DY samples.
+The current production uses 2024 DY samples.
 
 ## 1. Photon Selection
 
@@ -332,7 +333,135 @@ xrdcp DY_Z_2024_vbf.root root://eosuser.cern.ch/${EOSDIR}/Z/
 
 ## 5. Event Mixing
 
-TODO.
+`event_mixing/DY_mixing.c`: Combine Z candidates and selected
+pile-up photons to construct mixed Zgamma events.
+
+On lxplus, set up CMSSW and run:
+
+```bash
+cd "$CMSSW_BASE/src/HZg/DY_stat_boost/event_mixing"
+
+root -l -b -q 'DY_mixing.c("2024","ggf")'
+root -l -b -q 'DY_mixing.c("2024","vbf")'
+```
+
+The photon inputs are read from all ROOT files under:
+
+```text
+mixing_run3/truth_matching/<year>/<cat>/
+```
+
+The Z inputs are read from:
+
+```text
+mixing_run3/Z/DY_Z_<year>_<cat>.root
+```
+
+The mixing samples are written directly to CERNBox:
+
+```text
+mixing_run3/mixing/DY_Zg_mixing_<year>_<cat>.root
+```
+
+The original event mixing algorithm is retained.
+
+### 2024 production
+
+| Category | PU photons | Z candidates | Mixed events |
+|---|---:|---:|---:|
+| GGF | 231766 | 184737 | 99360 |
+| VBF | 25426 | 20220 | 9890 |
+
+## 6. Validation
+
+Compare the original DY events containing selected PU photons
+with the mixed events.
+
+Use the same UCSB environment as in Step 1.
+
+```bash
+cd "$WORKDIR/HZg/DY_stat_boost/validation"
+```
+
+### 6.1 Extract original PU events
+
+`DY_nomatch_photon_event.py` reads the event ID lists produced
+in Step 3 and retrieves the corresponding original Pico events.
+
+No additional MiniAOD truth matching is performed.
+
+```bash
+python3 DY_nomatch_photon_event.py 2024 ggf
+python3 DY_nomatch_photon_event.py 2024 vbf
+```
+
+Local outputs:
+
+```text
+DY_nomatch_pico_<year>_<cat>.root
+```
+
+### 6.2 Apply event selection
+
+```bash
+python3 make_nomatch_event_selection_deltaR.py 2024 ggf
+python3 make_nomatch_event_selection_deltaR.py 2024 vbf
+```
+
+Selections:
+
+- 80 < mll < 100 GeV
+- mll + mllg > 185 GeV
+- photon_pt / mllg > 15 / 110
+- min DeltaR(lepton, photon) > 0.3
+- njet >= 2 for VBF
+
+The validation uses the first reconstructed photon and dilepton
+candidate in the Pico event.
+
+Local outputs:
+
+```text
+nomatch_event_selection_deltaR_<year>_<cat>.root
+```
+
+### 6.3 Compare distributions
+
+```bash
+python3 plot_bdt_input_all.py 2024 ggf
+python3 plot_bdt_input_all.py 2024 vbf
+```
+
+The script compares unit-normalized distributions of BDT input
+variables and additional kinematic variables.
+
+- Red: original PU events (Nomatch).
+- Green: mixed events.
+- Ratio: Mixing / Nomatch.
+- The llgamma mass distribution uses 30 bins from 90 to 180 GeV.
+
+The default channel includes both ee and mumu events.
+
+Optional channel-specific comparisons:
+
+```bash
+python3 plot_bdt_input_all.py 2024 ggf ee
+python3 plot_bdt_input_all.py 2024 ggf mumu
+python3 plot_bdt_input_all.py 2024 vbf ee
+python3 plot_bdt_input_all.py 2024 vbf mumu
+```
+
+These channel selections refer to the reconstructed dilepton
+flavour, not the flavour of the photon source event.
+
+Plots are automatically uploaded to CERNBox:
+
+```text
+mixing_run3/validation/<year>/<cat>/
+```
+
+Validation is ongoing. Remaining shape discrepancies and
+photon-source flavour dependence require further investigation.
 
 ## CERNBox Directory Structure
 
@@ -347,7 +476,9 @@ mixing_run3/
 ├── Z/
 │   └── DY_Z_<year>_<cat>.root
 ├── mixing/
+│   └── DY_Zg_mixing_<year>_<cat>.root
 └── validation/
+    └── <year>/<cat>/
 ```
 
 ---

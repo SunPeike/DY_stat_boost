@@ -1,13 +1,20 @@
 #!/usr/bin/env python3
 import glob
+import sys
 import subprocess
 import ROOT
 
 ROOT.gROOT.SetBatch(True)
 
-EOS = '/eos/user/p/peike/run3mixing_fullinfo'
-PICO = '/net/cms11/cms11r0/pico/NanoAODv15/htozgamma_sequoia_v0/2024/mc/skim_llg/pico_llg_DYto2E*.root'
-OUTPUT = 'DY_nomatch_pico_selected_2024El.root'
+year = sys.argv[1]
+cat = sys.argv[2]
+
+EOS = "/eos/user/p/peike/mixing_run3"
+
+if year == "2024":
+    PICO = "/net/cms11/cms11r0/pico/NanoAODv15/htozgamma_sequoia_v0/2024/mc/skim_llg/pico_llg_DYto2*.root"
+
+OUTPUT = f"DY_nomatch_pico_{year}_{cat}.root"
 
 KEEP = [
     'run', 'lumiblock', 'event',
@@ -18,44 +25,18 @@ KEEP = [
     'w_*',
 ]
 
-paths = subprocess.check_output(
-    ['xrdfs', 'root://eosuser.cern.ch', 'ls', EOS], text=True
+event_ids = subprocess.check_output(
+    ["xrdfs", "eosuser.cern.ch", "cat",
+     f"{EOS}/event_ids/DY_event_ids_{year}_{cat}.txt"],
+    text=True
 ).splitlines()
 
-paths = sorted(
-    p for p in paths
-    if '/no_match_ph_2024El_' in p and p.endswith('.root')
+selected = set(
+    tuple(map(int, line.split(":")))
+    for line in event_ids
 )
 
-if not paths:
-    raise RuntimeError('No EOS ROOT files found')
-
-selected = set()
-
-for i, path in enumerate(paths, 1):
-    f = ROOT.TFile.Open('root://eosuser.cern.ch/' + path)
-    if not f or f.IsZombie():
-        raise RuntimeError('Cannot open: ' + path)
-
-    tree = f.Get('tree')
-    if not tree:
-        raise RuntimeError('Missing tree: ' + path)
-
-    for row in tree:
-        selected.add((
-            int(row.run),
-            int(row.lumiblock),
-            int(row.photon_event)
-        ))
-
-    f.Close()
-
-    if i % 100 == 0 or i == len(paths):
-        print(
-            f'EOS: {i}/{len(paths)} files, '
-            f'{len(selected)} unique events',
-            flush=True
-        )
+print(f"Selected event IDs: {len(selected)}", flush=True)
 
 pico_files = sorted(glob.glob(PICO))
 

@@ -1,4 +1,5 @@
 import ROOT
+import sys
 import os
 import math
 import subprocess
@@ -7,18 +8,27 @@ ROOT.gROOT.SetBatch(True)
 ROOT.gStyle.SetOptStat(0)
 ROOT.gStyle.SetTitleFontSize(0.065)
 
-CHANNEL = "all"
+CHANNEL = sys.argv[3] if len(sys.argv) > 3 else "all"
+
 channel_cut = {
     "ee": "abs(ll_lepid[0])==11",
+    "mumu": "abs(ll_lepid[0])==13",
     "all": ""
 }[CHANNEL]
 
-nomatch_file = "nomatch_event_selection_deltaR.root"
+year = sys.argv[1]
+cat = sys.argv[2]
+
+base = "/eos/user/p/peike/mixing_run3"
+
+nomatch_file = f"nomatch_event_selection_deltaR_{year}_{cat}.root"
+
 mixing_file = (
-    "root://eosuser.cern.ch//eos/user/p/peike/"
-    "run3mixing/DY_Zg_mixing_2024.root"
+    f"root://eosuser.cern.ch/{base}/mixing/"
+    f"DY_Zg_mixing_{year}_{cat}.root"
 )
-output = "bdt_input_plots_summary"
+
+output = f"bdt_input_plots_{year}_{cat}"
 
 # ====================================================
 # Variables, in the order shown in the ggF BDT table
@@ -217,13 +227,20 @@ variables = {
         50, 0, 6, "njet>=2"
     ),
 
+    "photon_met_dphi": (
+        "acos(cos(photon_phi[0]-met_phi))",
+        "acos(cos(photon_phi[0]-met_phi))",
+        "|#Delta#phi(#gamma,p_{T}^{miss})|",
+        50, 0, 3.2, ""
+    ),
+
     # Extra variables
 
     "llphoton_m": (
         "llphoton_m[0]",
         "llphoton_m[0]",
         "m_{ll#gamma} [GeV]",
-        60, 90, 180, ""
+        30, 90, 180, ""
     ),
 
     "lead_lepton_pt": (
@@ -254,6 +271,30 @@ variables = {
         50, 0, 6, "njet>=2"
     ),
 }
+
+
+variables.pop("photon_jet2_deta")
+
+if cat == "ggf":
+    for name in [
+        "sublead_jet_pt",
+        "dijet_deta",
+        "dijet_dphi",
+        "photon_jet2_dr",
+        "dijet_m",
+        "llphoton_dijet_dphi",
+        "photon_zeppenfeld",
+    ]:
+        variables.pop(name)
+
+elif cat == "vbf":
+    for name in [
+        "jet_eta",
+        "jet_m",
+        "llphoton_jet1_dphi",
+        "photon_jet1_deta",
+    ]:
+        variables.pop(name)
 
 
 def make_hist(tree, name, expr, bins, xmin, xmax, cut):
@@ -325,10 +366,18 @@ mixing = f2.Get("tree")
 os.makedirs(output, exist_ok=True)
 
 print("Channel:", CHANNEL, flush=True)
-print("Nomatch entries:", nomatch.GetEntries(channel_cut)
-      if channel_cut else nomatch.GetEntries(), flush=True)
-print("Mixing entries:", mixing.GetEntries(channel_cut)
-      if channel_cut else mixing.GetEntries(), flush=True)
+
+print(
+    "Nomatch entries:",
+    nomatch.GetEntries(channel_cut),
+    flush=True
+)
+
+print(
+    "Mixing entries:",
+    mixing.GetEntries(channel_cut),
+    flush=True
+)
 
 
 # ====================================================
@@ -418,15 +467,15 @@ for i, (name, config) in enumerate(variables.items()):
     # Ratio
     bottom.cd()
 
-    ratio = h1.Clone("ratio_" + name)
+    ratio = h2.Clone("ratio_" + name)
     ratio.SetDirectory(0)
-    ratio.Divide(h2)
+    ratio.Divide(h1)
 
     ratio.SetTitle("")
     ratio.SetMinimum(0)
     ratio.SetMaximum(2)
 
-    ratio.GetYaxis().SetTitle("N/M")
+    ratio.GetYaxis().SetTitle("M/N")
     ratio.GetYaxis().SetNdivisions(505)
     ratio.GetYaxis().SetTitleSize(0.10)
     ratio.GetYaxis().SetLabelSize(0.09)
@@ -473,7 +522,12 @@ print("Plots saved:", pdf, flush=True)
 # Upload to CERNBox
 # ====================================================
 
-destination = "/eos/user/p/peike/bdt_input_plots_summary"
+destination = f"{base}/validation/{year}/{cat}"
+
+subprocess.run(
+    ["xrdfs", "eosuser.cern.ch", "mkdir", "-p", destination],
+    check=True
+)
 
 for src in [png, pdf]:
     remote = (

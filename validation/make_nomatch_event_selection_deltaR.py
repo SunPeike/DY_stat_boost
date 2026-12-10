@@ -1,15 +1,16 @@
 import ROOT
+import sys
 
 ROOT.gROOT.SetBatch(True)
 
-# Pico events matched by (run, lumiblock, event)
-f = ROOT.TFile.Open(
-    "root://eosuser.cern.ch//eos/user/p/peike/run3mixing_fullinfo/DY_nomatch_pico_selected_2024El.root"
-)
+year = sys.argv[1]
+cat = sys.argv[2]
+
+f = ROOT.TFile.Open(f"DY_nomatch_pico_{year}_{cat}.root")
 t = f.Get("tree")
 
 # Keep all original Pico branches
-out = ROOT.TFile("nomatch_event_selection_deltaR.root", "RECREATE")
+out = ROOT.TFile(f"nomatch_event_selection_deltaR_{year}_{cat}.root", "RECREATE")
 selected = t.CloneTree(0)
 selected.SetName("tree")
 
@@ -25,6 +26,9 @@ for i in range(n):
 
     if not (t.photon_pt.size() and t.photon_drmin.size()
             and t.ll_m.size() and t.llphoton_m.size()):
+        continue
+
+    if cat == "vbf" and t.njet < 2:
         continue
 
     pt = t.photon_pt[0]
@@ -51,4 +55,4 @@ f.Close()
 
 print("Total events:", n)
 print("Selected events:", passed)
-print("Saved: nomatch_event_selection_deltaR.root")
+print(f"Saved: nomatch_event_selection_deltaR_{year}_{cat}.root")

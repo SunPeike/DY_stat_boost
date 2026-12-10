@@ -1,0 +1,7 @@
+
+# Run 3 generated files
+__pycache__/
+*.pyc
+*.root
+*.log
+/validation/bdt_input_plots_*/
