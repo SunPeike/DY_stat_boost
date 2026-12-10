@@ -19,9 +19,7 @@ Events are matched between PicoAOD and MiniAOD using the `(run, lumi, event)` tr
 
 CERNBox is used to transfer intermediate files between UCSB and lxplus.
 
-The GGF and VBF categories are processed independently throughout the workflow.
-
-The current production uses 2024 DY samples.
+The ggF and VBF categories are processed independently throughout the workflow.
 
 ## 1. Photon Selection
 
@@ -45,17 +43,13 @@ All pico input files are taken directly from `skim_llg`.
 
 ### Environment setup and execution
 
-On UCSB (cms37), enter the EL8 container:
+On UCSB (cms37), do:
 
 ```bash
 source /cvmfs/cms.cern.ch/cmsset_default.sh
 
 cmssw-el8 -B /net/cms2:/net/cms2 -B /net/cms11:/net/cms11 -B /net/cms18:/net/cms18
-```
 
-Inside the container, set up CMSSW:
-
-```bash
 source /cvmfs/cms.cern.ch/cmsset_default.sh
 
 export WORKDIR=<workdir>
@@ -72,10 +66,7 @@ For example, my WORKDIR is:
 export WORKDIR=/net/cms2/cms2r0/sun
 ```
 
-The NanoAODv12 directory is a symbolic link to cms18,
-so cms18 must also be mounted.
-
-Run the photon producer:
+Run the photon producer (2024 as an example):
 
 ```bash
 root -l -b -q 'DY_photon_producer.c("2024","ggf")'
@@ -178,8 +169,8 @@ CMSSW_15_0_2/src/HZg/DY_stat_boost/
 
 ### Plugin installation and compilation
 
-One-time: Create the CMSSW package and link the plugin source directory
-to the Git repository:
+Do one-time: Create the CMSSW package and link the plugin source 
+directory to the Git repository:
 
 ```bash
 cd "$CMSSW_BASE/src/HZg"
@@ -334,7 +325,7 @@ xrdcp DY_Z_2024_vbf.root root://eosuser.cern.ch/${EOSDIR}/Z/
 ## 5. Event Mixing
 
 `event_mixing/DY_mixing.c`: Combine Z candidates and selected
-pile-up photons to construct mixed Zgamma events.
+pile-up photons to construct mixing samples.
 
 On lxplus, set up CMSSW and run:
 
@@ -364,13 +355,6 @@ mixing_run3/mixing/DY_Zg_mixing_<year>_<cat>.root
 ```
 
 The original event mixing algorithm is retained.
-
-### 2024 production
-
-| Category | PU photons | Z candidates | Mixed events |
-|---|---:|---:|---:|
-| GGF | 231766 | 184737 | 99360 |
-| VBF | 25426 | 20220 | 9890 |
 
 ## 6. Validation
 
